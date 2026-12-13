@@ -178,16 +178,15 @@ configuration; protect the keys and the destination ([Backup and restore](backup
 The site does not load code from other origins, but some features make the **visitor's browser connect directly to a
 third party**, which then sees the visitor's IP address and the browser's details. The CSP allows exactly these:
 
-- **OpenStreetMap tiles** (`tile.openstreetmap.org`): **every visitor who opens a map** (the shop map, the route page,
-  the shop and shop-form pages) contacts the OpenStreetMap Foundation's servers. This is a transfer of the visitor's IP
-  address to a third party that you do not control, without the visitor asking for a third party. It is a real
-  privacy risk for a site whose users care about privacy, and a point that the GDPR authorities have looked at for
-  maps and fonts. Options, from the simplest: (1) name it in the privacy page, as the template does; (2) load the map
-  only after the visitor clicks ("show the map"), which needs a change of the templates; (3) serve the tiles yourself,
-  through a **tile proxy/cache** on your own domain (the browser then contacts only you; mind the
-  [tile usage policy](https://operations.osmfoundation.org/policies/tiles/) and allow the proxy in the CSP in
-  `config/middleware.py`), or from a commercial tile provider with which you sign a DPA. Today the software
-  offers option (1) only.
+- **OpenStreetMap tiles**: with `TILE_PROXY=on`, the default, **no visitor contacts OpenStreetMap**. The maps ask the
+  site for `/tiles/{z}/{x}/{y}.png`; the `tiles` service fetches each tile from `tile.openstreetmap.org` once, with the
+  site's name and address and nothing of the visitor, and keeps it as long as OpenStreetMap allows
+  ([The map's tiles](features/map-tiles.md)). The visitor's address stays in the service's memory, only to slow down
+  whoever asks too fast, and is never written. With `TILE_PROXY=off` every visitor who opens a map (the shop map, the
+  route page, the shop and shop-form pages) contacts the OpenStreetMap Foundation's servers, which see the visitor's
+  IP address: say so in the privacy page, as the template does for that case. A community's own map in its theme
+  reads the same address from `<meta name="tiles">`; one that still writes `tile.openstreetmap.org` itself sends its
+  visitors there, which is why the CSP still allows it.
 - **The register** (opened by a merchant, not a visitor): the merchant's phone asks directly their **Lightning address
   provider** for invoices, the **price sources** you list (`register.price_sources`: kraken, coinbase, bitstamp, mempool,
   coingecko, blockchain) for the exchange rate, the **Nostr relays** you and the merchant list and, only if you turned

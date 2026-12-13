@@ -1,5 +1,5 @@
 {% load static i18n l10n %}
-<link rel="preconnect" href="https://tile.openstreetmap.org">
+{% if not tiles.proxy %}<link rel="preconnect" href="https://tile.openstreetmap.org">{% endif %}
 <link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">
 <div class="map-tools"><button type="button" class="button button-quiet" data-route-view="all" aria-pressed="true" hidden>{% translate "All stops" %}</button><button type="button" class="button button-quiet" data-route-view="main" aria-pressed="false" hidden>{% translate "Centre" %}</button></div>
 <div class="map-layout route">

@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% load static i18n l10n %}
 {% block title %}{% translate "Map" %} · {{ community.name }}{% endblock %}
-{% block head %}<link rel="preconnect" href="https://tile.openstreetmap.org">
+{% block head %}{% if not tiles.proxy %}<link rel="preconnect" href="https://tile.openstreetmap.org">{% endif %}
 <link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">
 <link rel="stylesheet" href="{% static 'vendor/leaflet/MarkerCluster.css' %}">{% endblock %}
 {% block body_class %}wide page-map{% endblock %}

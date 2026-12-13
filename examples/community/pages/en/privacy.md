@@ -25,8 +25,9 @@ The server keeps technical logs of requests for security and diagnosis: [LOGS: f
 address (not the whole address), the time, the page and the result, kept at most 7 days"; write what your installation
 really does].
 
-**Maps.** When you open a map, your browser connects to the servers of OpenStreetMap, which see your IP address and
-browser details. [If you changed this: say how.]
+**Maps.** The map's images come from this site: it fetches them from OpenStreetMap and keeps them, so OpenStreetMap
+never sees your address. [If you turned this off (TILE_PROXY=off): your browser connects to the servers of OpenStreetMap,
+which see your IP address and browser details.]
 
 **Merchants and other people who sign in.** With a Lightning wallet (LNURL-auth) we keep a public key that the wallet
 made for this site alone. If you give an email, we use it to let you back in and to send you notices about your shop.
@@ -68,7 +69,7 @@ encrypted copy there. Relays belong to other people: **what is published there c
 ## Who receives your data
 
 [HOSTING PROVIDER] (hosting, in [COUNTRY / REGION]), [MAIL PROVIDER] (email), [TELEGRAM, if used], [BACKUP DESTINATION],
-[NOSTR RELAYS, if used], and OpenStreetMap for the maps. [Transfers outside the EU/EEA and the safeguard used, for example
+[NOSTR RELAYS, if used] [and OpenStreetMap for the maps, if you turned TILE_PROXY off]. [Transfers outside the EU/EEA and the safeguard used, for example
 the standard contractual clauses.] We do not sell data.
 
 ## Your rights

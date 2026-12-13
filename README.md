@@ -121,6 +121,8 @@ people there; check the law of your own country): read [Privacy and data protect
   - [OpenStreetMap](docs/features/openstreetmap.md): the shops linked to their entries on the free map (a link the
     community confirms), read once a month to fill what the shops have empty, with the tags to propose back, written
     only by a person, and the merchant's page «Your shop on OpenStreetMap»;
+  - [The map's tiles](docs/features/map-tiles.md): served by the site from its own cache, so OpenStreetMap never
+    sees the visitors' addresses; `TILE_PROXY=off` goes back to the tiles straight from OpenStreetMap;
   - [The moderators](docs/operations.md#the-moderators): the volunteers' group in `/admin/`, with only the rights its
     work asks, and `manage.py moderators`;
   - [Public and private parts of a page](docs/features/private-pages.md);

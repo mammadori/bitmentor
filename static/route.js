@@ -2,7 +2,7 @@ const element = document.getElementById("route-map");
 const stops = JSON.parse(element.dataset.stops);
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const map = L.map(element, { scrollWheelZoom: false, zoomAnimation: !still, fadeAnimation: !still, markerZoomAnimation: !still });
-L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, referrerPolicy: "strict-origin-when-cross-origin", attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map);
+L.tileLayer(document.querySelector("meta[name=tiles]")?.content || "https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, referrerPolicy: "strict-origin-when-cross-origin", attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map);
 const points = stops.map((stop) => [stop.latitude, stop.longitude]);
 stops.forEach((stop, index) => {
   L.marker(points[index], { icon: L.divIcon({ className: "pin pin-discount", html: String(index + 1), iconSize: [32, 32] }), title: stop.name })

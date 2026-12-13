@@ -25,8 +25,9 @@ dispositivo). Il server tiene i registri tecnici delle richieste, per sicurezza 
 «la rete dell'indirizzo (non l'indirizzo intero), l'ora, la pagina e l'esito, al massimo 7 giorni»; scrivi quello che fa
 davvero la vostra installazione].
 
-**Le mappe.** Quando apri una mappa, il tuo browser si collega ai server di OpenStreetMap, che vedono il tuo indirizzo IP e i
-dati del browser. [Se lo avete cambiato: scrivi come.]
+**Le mappe.** Le immagini della mappa arrivano da questo sito: le prende da OpenStreetMap e le tiene da parte, così
+OpenStreetMap non vede mai il tuo indirizzo. [Se l'avete spento (TILE_PROXY=off): il tuo browser si collega ai server di
+OpenStreetMap, che vedono il tuo indirizzo IP e i dati del browser.]
 
 **Commercianti e chi accede.** Con un wallet Lightning (LNURL-auth) teniamo una chiave pubblica che il wallet ha creato solo
 per questo sito. Se indichi un'email, la usiamo per farti rientrare e per mandarti gli avvisi sul tuo negozio. Teniamo il tuo
@@ -70,7 +71,7 @@ paese.]
 ## Chi riceve i tuoi dati
 
 [FORNITORE DI HOSTING] (hosting, in [PAESE / REGIONE]), [FORNITORE DELLA POSTA] (email), [TELEGRAM, se lo usate],
-[DESTINAZIONE DELLE COPIE], [RELAY NOSTR, se li usate] e OpenStreetMap per le mappe. [Trasferimenti fuori dall'UE/SEE e
+[DESTINAZIONE DELLE COPIE], [RELAY NOSTR, se li usate] [e OpenStreetMap per le mappe, se avete spento TILE_PROXY]. [Trasferimenti fuori dall'UE/SEE e
 garanzia usata, per esempio le clausole contrattuali tipo.] Non vendiamo dati.
 
 ## I tuoi diritti

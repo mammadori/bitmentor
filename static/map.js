@@ -20,7 +20,7 @@ element.setAttribute("aria-label", texts.label);
 L.Control.Zoom.mergeOptions({ zoomInTitle: texts.zoomIn, zoomOutTitle: texts.zoomOut });
 const map = L.map(element, { scrollWheelZoom: false, zoomAnimation: !still, fadeAnimation: !still, markerZoomAnimation: !still })
   .setView([Number(lat), Number(lon)], Number(zoom));
-const tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+const tiles = L.tileLayer(document.querySelector("meta[name=tiles]")?.content || "https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   maxZoom: 19,
   attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
   referrerPolicy: "strict-origin-when-cross-origin",

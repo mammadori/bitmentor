@@ -42,7 +42,7 @@ elif command -v pg_restore >/dev/null; then
 else
   # The dumps go through it: the image of docker-compose.yml (same digest), with no network
   pg_restore=(docker run --rm -i --network none --entrypoint pg_restore
-    "${POSTGRES_IMAGE:-postgres:18.7@sha256:e754b839f447639b7004895f4d8a4bfcb4e9dbe3a1bc035f27f646562a16fd61}")
+    "${POSTGRES_IMAGE:-postgres:18.7@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328}")
 fi
 if [ -n "$KEY" ] && [ -z "${AGE:-}" ] && [ ! -r "$KEY" ]; then echo "the key $KEY cannot be read" >&2; exit 2; fi
 

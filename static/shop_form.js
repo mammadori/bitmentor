@@ -17,7 +17,7 @@ if (element) {
   element.setAttribute("aria-label", element.dataset.label || "Map");
   L.Control.Zoom.mergeOptions({ zoomInTitle: element.dataset.zoomIn || "Zoom in", zoomOutTitle: element.dataset.zoomOut || "Zoom out" });
   const map = L.map(element, { scrollWheelZoom: false }).setView(center, saved ? 16 : Number(zoom));
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { referrerPolicy: "strict-origin-when-cross-origin", maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map);
+  L.tileLayer(document.querySelector("meta[name=tiles]")?.content || "https://tile.openstreetmap.org/{z}/{x}/{y}.png", { referrerPolicy: "strict-origin-when-cross-origin", maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map);
   const credits = map.attributionControl;
   if (element.dataset.library && typeof credits.options.prefix === "string") {
     credits.setPrefix(credits.options.prefix.replace(/title="[^"]*"/, `title="${quoted(element.dataset.library)}"`));

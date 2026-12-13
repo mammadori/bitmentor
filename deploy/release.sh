@@ -101,6 +101,8 @@ prepare() {  # pulls the images and copies into releases/<version> the files com
   done
   docker cp "$id:$COMMUNITY_COMPOSE" "releases/$version.tmp/compose.community.yml" >/dev/null 2>&1 || true
   docker cp "$id:/app/compose.ipv6.yml" "releases/$version.tmp/compose.ipv6.yml" >/dev/null 2>&1 || true  # from this version on
+  # the configuration of the map's tiles service (TILE_PROXY): an older version has none and needs none
+  docker cp "$id:/app/tiles" "releases/$version.tmp/tiles" >/dev/null 2>&1 || true
   docker rm "$id" >/dev/null
   rm -rf "releases/$version" && mv "releases/$version.tmp" "releases/$version"
 }

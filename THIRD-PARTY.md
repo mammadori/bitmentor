@@ -439,12 +439,12 @@ direct dependencies of `requirements.txt`, at the versions `requirements.lock` p
 
 | Package | Version | License |
 |---|---|---|
-| Django | 6.1.3 | BSD-3-Clause |
+| Django | 6.1.4 | BSD-3-Clause |
 | gunicorn | 27.0.1 | MIT |
 | psycopg, psycopg-binary | 3.3.9 | LGPL-3.0-only |
 | requests | 2.34.2 | Apache-2.0 |
-| PyYAML | 6.0.3 | MIT |
-| Markdown | 3.11.3 | BSD-3-Clause |
+| PyYAML | 6.0.4 | MIT |
+| Markdown | 3.11.4 | BSD-3-Clause |
 | whitenoise | 6.12.0 | MIT |
 | coincurve | 22.0.0.dev0 (upstream commit 2d11b11) | MIT OR Apache-2.0 |
 | segno | 1.6.6 | BSD-3-Clause |

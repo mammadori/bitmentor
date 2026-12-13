@@ -16,7 +16,7 @@ const element = document.getElementById("map");
 if (element && window.L) {
   const position = [Number(element.dataset.lat), Number(element.dataset.lon)];
   const map = L.map(element, { scrollWheelZoom: false }).setView(position, 15);
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { referrerPolicy: "strict-origin-when-cross-origin", maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map);
+  L.tileLayer(document.querySelector("meta[name=tiles]")?.content || "https://tile.openstreetmap.org/{z}/{x}/{y}.png", { referrerPolicy: "strict-origin-when-cross-origin", maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map);
   // A historic shop has the same pin as the map: square, with a clock. The pin opens nothing, so it is kept out of
   // the Tab order (keyboard: false) rather than being a key with no name
   const { historic } = element.dataset;

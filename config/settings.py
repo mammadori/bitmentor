@@ -53,6 +53,13 @@ TEAM_ACCESS = os.environ.get("TEAM_ACCESS") or "off"
 if TEAM_ACCESS not in ("on", "off"):
     raise ImproperlyConfigured(f"TEAM_ACCESS is {TEAM_ACCESS}: it must be on or off")
 TEAM_ACCESS = TEAM_ACCESS == "on"
+# The map's tiles (docs/features/map-tiles.md): on, the default, the maps ask the site for /tiles/{z}/{x}/{y}.png and
+# the `tiles` service fetches and keeps them, so the visitors' addresses never reach OpenStreetMap; off, the maps ask
+# tile.openstreetmap.org directly, as before. Caddy reads the same variable (Caddyfile, `tiles-on`)
+TILE_PROXY = os.environ.get("TILE_PROXY") or "on"
+if TILE_PROXY not in ("on", "off"):
+    raise ImproperlyConfigured(f"TILE_PROXY is {TILE_PROXY}: it must be on or off")
+TILE_PROXY = TILE_PROXY == "on"
 # The volunteers' area (team/area.py, docs/features/team-access.md): with TEAM_ACCESS on, a team key with the role
 # `moderator` signs in at /team/, in development and in production, and its pass opens the day's list and the requests
 # for help. Only Django reads it: Caddy already lets the area through where it may be reached
@@ -176,6 +183,7 @@ TEMPLATES = [
                 "config.community.context",
                 "website.visibility.context",
                 "config.version.context",
+                "config.tiles.context",
             ],
         },
     }

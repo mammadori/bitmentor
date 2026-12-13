@@ -205,6 +205,24 @@ Read them from a machine you trust, right after the CI pipeline of the tag, and 
   ([Copies on Nostr](features/nostr-copies.md#turning-it-on)). Every address written before means what it meant.
 - An example git hook, `examples/git-hooks/commit-msg`, for whoever works on the code: off until it is linked.
 
+### From 0.6.0 to 0.7.0
+
+- **A new service, `tiles`** (official nginx image, pinned), and a new volume, `tiles_cache`: the map's tiles now come
+  from the site ([The map's tiles](features/map-tiles.md)). New optional variables in the `.env`: `TILE_PROXY` (`on`
+  by default), `TILE_USER_AGENT`, `TILE_REFERER`, `TILE_CACHE_SIZE`, `TILE_CACHE_INACTIVE`, `TILE_RATE`, `TILE_BURST`.
+  Write a `TILE_USER_AGENT` with a page or an address of yours. No migration.
+- The service reads `tiles/tiles.conf.template` from the directory of the compose files. `deploy/release.sh` copies it
+  out of the image from this version on; a machine whose `bin/release.sh` is older copies it only from the update after,
+  so for the first one copy it by hand into the release directory, or start with `TILE_PROXY=off` and turn it on at the
+  next update. Without the file the maps show no tiles.
+- A community's own map in its theme can read the tiles' address from `<meta name="tiles">`
+  ([In a community's theme](features/map-tiles.md#in-a-communitys-theme)).
+- The web and Caddy images of this version go together: the site writes `/tiles/` in its pages, and only the new
+  Caddy sends it on. Going back to 0.6.0 leaves the volume, unused, and the `tiles` container running alone until
+  `docker compose up -d --remove-orphans`.
+- **Django 6.1.4**, for its security fixes (one of them critical), and newer base images (Python 3.14.11,
+  PostgreSQL 18.7 rebuilt). No text of the site changed.
+
 ### From 0.5.1 to 0.6.0
 
 - No new variable in the `.env`; one new key in `community.yml`, `staff_groups`, optional. **One migration**,

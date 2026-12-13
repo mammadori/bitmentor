@@ -1,0 +1,66 @@
+# The cache of the map's tiles (docs/features/map-tiles.md): Caddy hands it /tiles/{z}/{x}/{y}.png, it asks
+# tile.openstreetmap.org once and keeps the answer on disk, so the visitors' addresses never reach OpenStreetMap.
+# What the tile usage policy asks (https://operations.osmfoundation.org/policies/tiles/): the answers kept as long as
+# OSM says (Cache-Control, Expires) and no longer, asked again with If-Modified-Since, never fetched ahead; a User-Agent
+# with a contact and a true Referer (the site's address, never the visitor's page); a limit to the zoom and to the disk. Filled in at the start by the image (envsubst on templates).
+
+proxy_cache_path /var/cache/tiles levels=1:2 keys_zone=tiles:16m max_size=${TILE_CACHE_SIZE} inactive=${TILE_CACHE_INACTIVE} use_temp_path=off;
+# Caddy writes the visitor's address in X-Forwarded-For: a visitor (or a robot) that asks too fast is slowed down here,
+# before OpenStreetMap sees anything of it. The address stays in this memory, never in a log
+limit_req_zone $http_x_forwarded_for zone=tiles_per_visitor:4m rate=${TILE_RATE};
+limit_req_status 429;
+access_log off;
+server_tokens off;
+
+server {
+	listen 8080;
+	resolver ${NGINX_LOCAL_RESOLVERS} valid=300s ipv6=off;
+	resolver_timeout 5s;
+
+	# Zoom 0 to 19, the most OpenStreetMap draws; x and y as numbers
+	location ~ "^/tiles/(1?[0-9])/([0-9]{1,6})/([0-9]{1,6})\.png$" {
+		limit_except GET HEAD { deny all; }
+		limit_req zone=tiles_per_visitor burst=${TILE_BURST} nodelay;
+		set $upstream tile.openstreetmap.org;
+		rewrite "^/tiles/(.*)$" /$1? break;
+		proxy_pass https://$upstream;
+		proxy_ssl_server_name on;
+		proxy_ssl_name tile.openstreetmap.org;
+		proxy_ssl_verify on;
+		proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
+		proxy_http_version 1.1;
+		# Nothing of the visitor goes on: no address, no cookie, no referer, no language
+		proxy_pass_request_headers off;
+		proxy_set_header Host tile.openstreetmap.org;
+		proxy_set_header User-Agent "${TILE_USER_AGENT}";
+		# OSM wants to know which site shows its tiles: the site's own address, the same a browser would send
+		proxy_set_header Referer "${TILE_REFERER}";
+		proxy_set_header Accept "image/png";
+		proxy_set_header Connection "";
+		proxy_cache tiles;
+		proxy_cache_key $uri;
+		# OSM's own times (Cache-Control, Expires); a stale tile is asked again with If-Modified-Since, once at a time
+		proxy_cache_revalidate on;
+		# Only when OSM sends no time of its own: the policy's minimum of 7 days. An answer marked no-cache (the tile
+		# that says the access is blocked, for one) is never kept
+		proxy_cache_valid 200 7d;
+		proxy_cache_lock on;
+		proxy_cache_lock_timeout 10s;
+		proxy_cache_use_stale error timeout updating http_500 http_502 http_503 http_504 http_429;
+		proxy_cache_background_update on;
+		proxy_ignore_headers Set-Cookie;
+		proxy_hide_header Set-Cookie;
+		proxy_connect_timeout 5s;
+		proxy_read_timeout 15s;
+		add_header X-Tile-Cache $upstream_cache_status always;
+	}
+
+	location = /tiles/health {
+		access_log off;
+		return 204;
+	}
+
+	location / {
+		return 404;
+	}
+}

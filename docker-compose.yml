@@ -13,7 +13,7 @@ x-common: &common
 services:
   postgres:
     <<: *common
-    image: postgres:18.7@sha256:e754b839f447639b7004895f4d8a4bfcb4e9dbe3a1bc035f27f646562a16fd61
+    image: postgres:18.7@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
     command: ["-c", "random_page_cost=1.0", "-c", "shared_preload_libraries=pg_stat_statements"]
     environment:
       POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is missing: copy .env.example to .env and generate it with openssl rand -hex 32}"
@@ -50,6 +50,7 @@ services:
       FAKE_EXPLORER: ${FAKE_EXPLORER:-}
       DEV_ALLOWED_IPS: ${DEV_ALLOWED_IPS:-127.0.0.1}
       TEAM_ACCESS: ${TEAM_ACCESS:-off}
+      TILE_PROXY: ${TILE_PROXY:-on}
       TEAM_AREA: ${TEAM_AREA:-off}
       ADMIN_ALLOWED_IPS: ${ADMIN_ALLOWED_IPS:-}
       ADMIN_SECOND_FACTOR: ${ADMIN_SECOND_FACTOR:-optional}
@@ -110,6 +111,29 @@ services:
       - tor_data:/var/lib/tor
     depends_on: [caddy]
 
+  # The cache of the map's tiles (tiles/tiles.conf.template, docs/features/map-tiles.md): Caddy sends it /tiles/ when
+  # TILE_PROXY is on (the default). Official nginx image, pinned; nothing reaches it from outside but through Caddy
+  tiles:
+    <<: *common
+    image: nginx:1.30-alpine@sha256:f0727776f9401cbf050049551a438f4a5343b007220b14c9432af54a0bb9a849
+    read_only: true
+    # The master starts as root to open the cache and hand it to the workers (`nginx` user): CHOWN and DAC_OVERRIDE
+    # for the cache directories, SETUID and SETGID to drop to the workers
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, SETUID, SETGID]
+    tmpfs: [/var/cache/nginx, /var/run, /tmp, /etc/nginx/conf.d]
+    environment:
+      TILE_USER_AGENT: "${TILE_USER_AGENT:-bitmentor-tiles/1.0 (+https://${SITE_HOST})}"
+      TILE_REFERER: "${TILE_REFERER:-https://${SITE_HOST}/}"
+      TILE_CACHE_SIZE: ${TILE_CACHE_SIZE:-2g}
+      TILE_CACHE_INACTIVE: ${TILE_CACHE_INACTIVE:-30d}
+      TILE_RATE: ${TILE_RATE:-20r/s}
+      TILE_BURST: ${TILE_BURST:-200}
+      NGINX_ENTRYPOINT_LOCAL_RESOLVERS: "1"
+    volumes:
+      - ./tiles/tiles.conf.template:/etc/nginx/templates/tiles.conf.template:ro
+      - tiles_cache:/var/cache/tiles
+
   caddy:
     <<: *common
     image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
@@ -138,6 +162,7 @@ services:
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-127.0.0.1/32}
       HSTS_SECONDS: ${HSTS_SECONDS:-86400}
       ONION_LOCATION: ${ONION_LOCATION:-}
+      TILE_PROXY: ${TILE_PROXY:-on}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - ./caddy:/etc/caddy/mode:ro
@@ -147,6 +172,7 @@ services:
     depends_on: [web]
 
 volumes:
+  tiles_cache:
   tor_data:
   caddy_data:
   postgres_datadir:

@@ -228,6 +228,23 @@ Disallow: /
 # - The body reaches gunicorn only whole: a slow client keeps Caddy busy, not a thread of the site.
 # - Connections stay open 60 seconds, less than gunicorn's 75 (config/gunicorn.py): so it does not close them while
 #   Caddy is sending it a request.
+# TILE_PROXY=on (the default, docs/features/map-tiles.md): the map's tiles come from the site, /tiles/{z}/{x}/{y}.png,
+# and the `tiles` service keeps them, so the visitors' addresses never reach OpenStreetMap. Off, the maps ask
+# tile.openstreetmap.org directly, as before, and /tiles/ is a page like any other. Imported after the mode's rules:
+# a site under construction keeps its tiles to whoever may see it.
+(tiles-on) {
+	handle /tiles/* {
+		reverse_proxy tiles:8080 {
+			header_up X-Forwarded-For {client_ip}
+			header_up -Cookie
+			header_up -Authorization
+			header_up -Referer
+		}
+	}
+}
+(tiles-off) {
+}
+
 (web-common) {
 	header_up X-Forwarded-For {client_ip}
 	request_buffers 1MiB
@@ -266,6 +283,7 @@ Disallow: /
 	import access-{$ACCESS_LOG:off}
 	import anonymous
 	encode zstd gzip
+	import tiles-{$TILE_PROXY:on}
 	import to-web
 }
 
@@ -280,6 +298,7 @@ http://:8081 {
 	import access-{$ACCESS_LOG:off}
 	import anonymous
 	encode zstd gzip
+	import tiles-{$TILE_PROXY:on}
 	import to-web
 }
 

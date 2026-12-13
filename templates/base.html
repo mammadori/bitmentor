@@ -10,7 +10,8 @@
 {% if community.theme_color_dark %}<meta name="theme-color" media="(prefers-color-scheme: dark)" content="{{ community.theme_color_dark }}"><meta name="color-scheme" content="light dark">
 {% endif %}<link rel="icon" href="/theme/{{ community.logo }}">
 {% for font in community.preload_fonts %}<link rel="preload" href="/theme/{{ font }}" as="font" type="font/woff2" crossorigin>
-{% endfor %}<link rel="stylesheet" href="{% static 'base.css' %}">
+{% endfor %}<meta name="tiles" content="{{ tiles.url }}">
+<link rel="stylesheet" href="{% static 'base.css' %}">
 {% block head %}{% endblock %}
 <link rel="stylesheet" href="/theme/theme.css">
 <noscript><style>.map-tools, #map, #route-map, .needs-js { display: none; }</style></noscript>
