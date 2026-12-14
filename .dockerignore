@@ -22,5 +22,4 @@
 !compose.ipv6.yml
 !postgres-init.sh
 !tor.sh
-!tiles
 !deploy

@@ -301,6 +301,28 @@ equal "the created container is removed" "docker create registry.fake/test/bitme
   "$(grep -E 'docker (create|rm)' "$FAKE_CALLS" | paste -sd'|')"
 lacks "and it is not a failed version: it is tried again" test -e "$D/state/failed"
 
+title "release.sh: the tiles service needs its configuration file, not a folder in its place"
+machine tiles
+registry v2026.01.01; healthy v2026.01.01
+echo file > "$F/tiles"
+do_release
+equal "with the file it goes on" 0 "$EXIT_CODE"
+check "the file is in current/" test -f "$D/current/deploy/tiles.conf.template"
+check "check.sh watches the tiles even if they were not running yet" grep -qx tiles "$D/state/services"
+machine tilesmissing
+registry v2026.01.01; healthy v2026.01.01
+echo missing > "$F/tiles"
+do_release
+equal "without the file it stops" 1 "$EXIT_CODE"
+check "and says why" grep -q "gave no deploy/tiles.conf.template" <<< "$OUT"
+lacks "activates nothing" grep -q ' up ' "$FAKE_CALLS"
+machine tilesfolder
+registry v2026.01.01; healthy v2026.01.01
+echo folder > "$F/tiles"
+do_release
+equal "a folder in its place stops it too" 1 "$EXIT_CODE"
+lacks "does not write the version" test -e "$D/state/version"
+
 title "release.sh: IPv6 on the Docker network only with IPV6_SUBNET in the .env"
 machine ipv6
 registry v2026.01.01; healthy v2026.01.01

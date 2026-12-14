@@ -121,6 +121,8 @@ Disallow: /
 # 7 days (ACCESS_LOG_KEEP): whichever comes first, so a busy site raises the first two to really keep its days. Of the addresses only the network
 # stays, /24 or /48, never the whole address. No query string, where tokens and signatures live, and no headers.
 (access-on) {
+	# The map's tiles are dozens of lines for each map shown, and say nothing a page does not: left out
+	log_skip /tiles/*
 	log {
 		output file /data/access/access.log {
 			roll_size {$ACCESS_LOG_SIZE:1MiB}
@@ -233,13 +235,19 @@ Disallow: /
 # tile.openstreetmap.org directly, as before, and /tiles/ is a page like any other. Imported after the mode's rules:
 # a site under construction keeps its tiles to whoever may see it.
 (tiles-on) {
-	handle /tiles/* {
-		reverse_proxy tiles:8080 {
-			header_up X-Forwarded-For {client_ip}
-			header_up -Cookie
-			header_up -Authorization
-			header_up -Referer
-		}
+	# A directive of its own, not a handle: the handles of the mode (the team's pass among them) do not exclude it.
+	# Another site that shows these tiles in its pages (the browser says cross-site) gets none: they are this site's
+	@tiles_elsewhere {
+		path /tiles/*
+		header Sec-Fetch-Site cross-site
+	}
+	respond @tiles_elsewhere 403
+	@tiles path /tiles/*
+	reverse_proxy @tiles tiles:8080 {
+		header_up X-Forwarded-For {client_ip}
+		header_up -Cookie
+		header_up -Authorization
+		header_up -Referer
 	}
 }
 (tiles-off) {

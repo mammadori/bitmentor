@@ -111,7 +111,7 @@ services:
       - tor_data:/var/lib/tor
     depends_on: [caddy]
 
-  # The cache of the map's tiles (tiles/tiles.conf.template, docs/features/map-tiles.md): Caddy sends it /tiles/ when
+  # The cache of the map's tiles (deploy/tiles.conf.template, docs/features/map-tiles.md): Caddy sends it /tiles/ when
   # TILE_PROXY is on (the default). Official nginx image, pinned; nothing reaches it from outside but through Caddy
   tiles:
     <<: *common
@@ -121,17 +121,35 @@ services:
     # for the cache directories, SETUID and SETGID to drop to the workers
     cap_drop: [ALL]
     cap_add: [CHOWN, DAC_OVERRIDE, SETUID, SETGID]
-    tmpfs: [/var/cache/nginx, /var/run, /tmp, /etc/nginx/conf.d]
+    tmpfs: ["/var/cache/nginx:size=16m", "/var/run:size=1m", "/tmp:size=16m", "/etc/nginx/conf.d:size=1m"]
     environment:
-      TILE_USER_AGENT: "${TILE_USER_AGENT:-bitmentor-tiles/1.0 (+https://${SITE_HOST})}"
-      TILE_REFERER: "${TILE_REFERER:-https://${SITE_HOST}/}"
+      TILE_USER_AGENT: "${TILE_USER_AGENT:-bitmentor-tiles/1.0 (+${SITE_SCHEME:-https}://${SITE_HOST})}"
+      TILE_REFERER: "${TILE_REFERER:-${SITE_SCHEME:-https}://${SITE_HOST}/}"
       TILE_CACHE_SIZE: ${TILE_CACHE_SIZE:-2g}
       TILE_CACHE_INACTIVE: ${TILE_CACHE_INACTIVE:-30d}
-      TILE_RATE: ${TILE_RATE:-20r/s}
+      TILE_RATE: ${TILE_RATE:-5r/s}
       TILE_BURST: ${TILE_BURST:-200}
+      TILE_SITE_RATE: ${TILE_SITE_RATE:-15r/s}
+      TILE_SITE_BURST: ${TILE_SITE_BURST:-150}
       NGINX_ENTRYPOINT_LOCAL_RESOLVERS: "1"
+    # nginx reads its configuration only when it starts: the label changes with the file (config/test_tiles.py checks
+    # it), so an update that changes the file recreates the service
+    labels:
+      bitmentor.tiles-conf: "7dd537a2e147e605"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/tiles/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
     volumes:
-      - ./tiles/tiles.conf.template:/etc/nginx/templates/tiles.conf.template:ro
+      # Long form, so that a missing file stops the service instead of Docker making an empty folder in its place
+      - type: bind
+        source: ./deploy/tiles.conf.template
+        target: /etc/nginx/templates/tiles.conf.template
+        read_only: true
+        bind:
+          create_host_path: false
       - tiles_cache:/var/cache/tiles
 
   caddy:

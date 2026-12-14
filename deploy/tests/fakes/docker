@@ -56,6 +56,15 @@ case "${1:-}" in
           cp "$DEPLOY_DIR/$script" "$3/$script"
           printf '\n# version %s\n' "$version" >> "$3/$script"
         done
+        # with $F/tiles the image has the tiles service: «file», «folder» (as Docker made it) or «missing»
+        case "$(cat "$F/tiles" 2>/dev/null)" in
+          file) echo "# tiles $version" > "$3/tiles.conf.template" ;;
+          folder) mkdir -p "$3/tiles.conf.template" ;;
+        esac
+        ;;
+      /app/docker-compose.yml)
+        echo "# $(basename "$source") $version" > "$3"
+        [ ! -e "$F/tiles" ] || echo "# ./deploy/tiles.conf.template" >> "$3"
         ;;
       /app/*) echo "# $(basename "$source") $version" > "$3" ;;
       *)  # the community's compose, if the image has one
@@ -99,6 +108,10 @@ case "${1:-}" in
           *--services*) cat "$F/services" 2>/dev/null || printf 'web\ncaddy\npostgres\n' ;;
           *) [ -e "$F/caddy_stopped" ] || echo "caddy-fake" ;;
         esac
+        ;;
+      config)  # config --services: the services of the compose, tiles with $F/tiles
+        echo "compose $version $*" >> "$FAKE_CALLS"
+        printf 'web\ncaddy\npostgres\n'; [ ! -e "$F/tiles" ] || echo tiles
         ;;
       run)
         echo "compose $version $*" >> "$FAKE_CALLS"

@@ -101,9 +101,16 @@ prepare() {  # pulls the images and copies into releases/<version> the files com
   done
   docker cp "$id:$COMMUNITY_COMPOSE" "releases/$version.tmp/compose.community.yml" >/dev/null 2>&1 || true
   docker cp "$id:/app/compose.ipv6.yml" "releases/$version.tmp/compose.ipv6.yml" >/dev/null 2>&1 || true  # from this version on
-  # the configuration of the map's tiles service (TILE_PROXY): an older version has none and needs none
-  docker cp "$id:/app/tiles" "releases/$version.tmp/tiles" >/dev/null 2>&1 || true
+  docker cp "$id:/app/tiles" "releases/$version.tmp/tiles" >/dev/null 2>&1 || true  # 0.7.0 only: later in deploy/
   docker rm "$id" >/dev/null
+  # a version whose compose has the tiles service needs the file itself: without it Docker would refuse to start the
+  # service (or, before 0.7.1, mount an empty folder in its place) and the maps would show no tiles
+  local conf
+  for conf in deploy/tiles.conf.template tiles/tiles.conf.template; do
+    if grep -q "\./$conf" "releases/$version.tmp/docker-compose.yml" && [ ! -f "releases/$version.tmp/$conf" ]; then
+      echo "refused: $version has the tiles service but its image gave no $conf"; return 1
+    fi
+  done
   rm -rf "releases/$version" && mv "releases/$version.tmp" "releases/$version"
 }
 
@@ -175,6 +182,12 @@ if active "$new_version" && answers "$new_version"; then
   rm -f state/failed
   echo "$(date -u +%FT%TZ) $new_version" >> state/history
   compose "$new_version" ps --services --status running > state/services
+  # the map's tiles are not needed for /health/: a tiles service that does not run is told by check.sh, not a reason to go back
+  # the list read whole first: grep -q stopping early would break compose's pipe (pipefail)
+  services=$(compose "$new_version" config --services)
+  if grep -qx tiles <<< "$services" && ! grep -qx tiles state/services; then
+    echo tiles >> state/services
+  fi
   # the scripts travel with the release: they are replaced under a new name, never rewriting the one that is running
   for script in release.sh check.sh mode.sh; do
     cp "releases/$new_version/deploy/$script" "bin/$script.new" && chmod 755 "bin/$script.new" && mv "bin/$script.new" "bin/$script"

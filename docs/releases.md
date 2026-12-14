@@ -205,16 +205,41 @@ Read them from a machine you trust, right after the CI pipeline of the tag, and 
   ([Copies on Nostr](features/nostr-copies.md#turning-it-on)). Every address written before means what it meant.
 - An example git hook, `examples/git-hooks/commit-msg`, for whoever works on the code: off until it is linked.
 
+### From 0.7.0 to 0.7.1
+
+- **The tiles' configuration moves to `deploy/tiles.conf.template`**, which every `release.sh` copies out of the image
+  (the `deploy` folder): a machine updates to the tiles with the `release.sh` it already has, from 0.6.0 too, with
+  nothing to copy by hand. The service mounts it with `create_host_path: false`, so without the file it does not start
+  instead of running with an empty folder in its place, and `release.sh` refuses a version whose image does not give
+  it. The service is recreated when the file changes (a label with its hash), and has a healthcheck that `check.sh`
+  reads.
+- **The limits count only the tiles that must come from OpenStreetMap**: the ones kept are served with no limit, so a
+  map behind a shared address (an office, a meetup, a mobile network, the onion) has no holes. Beyond `TILE_RATE` for
+  one address (an IPv6 one counts as its /48), and the new `TILE_SITE_RATE` and `TILE_SITE_BURST` for the whole site.
+  The defaults are lower, so that nobody can use the site to scrape OpenStreetMap: `TILE_RATE` 5r/s (was 20r/s),
+  `TILE_SITE_RATE` 15r/s, `TILE_SITE_BURST` 150; a site with many visitors can raise them. A tile that does not exist
+  is kept for a day. Another site cannot show these tiles in its pages (403).
+- The tiles kept by 0.7.0 are not used again (the cache key changed): the cache fills again as the maps are seen, and
+  the old files go as the cache needs room.
+- Of OpenStreetMap's answer only the image and its times reach the browser (no HSTS, no reports, no redirect); no body
+  goes to OpenStreetMap; a number with zeros in front is refused; the `X-Tile-Cache` header is gone.
+- With `TEAM_ACCESS=on`, whoever comes in with the team's pass now gets the tiles too.
+- With `ACCESS_LOG=on`, the tiles are left out of the access log.
+- `TILE_USER_AGENT` and `TILE_REFERER` follow `SITE_SCHEME` (`http` on a local test site).
+- A community whose theme has its own `base.html` adds `<meta name="tiles" content="{{ tiles.url }}">` to its `<head>`
+  ([In a community's theme](features/map-tiles.md#in-a-communitys-theme)): without it the maps ask OpenStreetMap
+  directly, as before 0.7.0.
+- No migration.
+
 ### From 0.6.0 to 0.7.0
 
 - **A new service, `tiles`** (official nginx image, pinned), and a new volume, `tiles_cache`: the map's tiles now come
   from the site ([The map's tiles](features/map-tiles.md)). New optional variables in the `.env`: `TILE_PROXY` (`on`
   by default), `TILE_USER_AGENT`, `TILE_REFERER`, `TILE_CACHE_SIZE`, `TILE_CACHE_INACTIVE`, `TILE_RATE`, `TILE_BURST`.
   Write a `TILE_USER_AGENT` with a page or an address of yours. No migration.
-- The service reads `tiles/tiles.conf.template` from the directory of the compose files. `deploy/release.sh` copies it
-  out of the image from this version on; a machine whose `bin/release.sh` is older copies it only from the update after,
-  so for the first one copy it by hand into the release directory, or start with `TILE_PROXY=off` and turn it on at the
-  next update. Without the file the maps show no tiles.
+- 0.7.0 reads `tiles/tiles.conf.template`, which an older `bin/release.sh` does not copy: update straight to 0.7.1,
+  which has it in `deploy/`. A machine already on 0.7.0 with an empty folder in its place (Caddy answers 502 on
+  `/tiles/`) mends itself with the update to 0.7.1.
 - A community's own map in its theme can read the tiles' address from `<meta name="tiles">`
   ([In a community's theme](features/map-tiles.md#in-a-communitys-theme)).
 - The web and Caddy images of this version go together: the site writes `/tiles/` in its pages, and only the new
