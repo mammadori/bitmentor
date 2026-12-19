@@ -1387,3 +1387,25 @@ class Script(SimpleTestCase):
         text = SCRIPT.read_text()
         self.assertEqual(text.count("fetch("), 1)
         self.assertIn("fetch(statusUrl", text)
+
+
+class OneKeyOneRoleAtTheSameMoment(TestCase):
+    """The staff link and the team's invite take the same lock for a key: on PostgreSQL it runs, elsewhere it is nothing."""
+
+    def test_the_lock_runs_inside_a_transaction(self):
+        from django.db import transaction
+
+        from config.admin_wallet import lock_linking_key
+
+        with transaction.atomic():
+            lock_linking_key("02" + "ab" * 32)
+            lock_linking_key("02" + "ab" * 32)
+
+    def test_both_ways_take_it(self):
+        import inspect
+
+        from config import admin_wallet
+        from team import views
+
+        self.assertIn("lock_linking_key(key)", inspect.getsource(views))
+        self.assertIn("lock_linking_key(key)", inspect.getsource(admin_wallet))

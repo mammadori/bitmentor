@@ -17,9 +17,11 @@ COPY requirements.lock .
 # Take the name away when the base image's digest above is one that already has it.
 # apt over https: the base image asks Debian's mirrors in plain http (the packages are signed all the same; https also
 # hides which ones are asked for, and nobody on the way can hold back the index). The stage above and Dockerfile.test
-# do the same
+# do the same. passwd and login.defs: the fix of CVE-2026-150246 (shadow), out in Debian before a new base image; drop
+# them from the line when the base image carries 1:4.17.5 or later
 RUN sed -i 's|http://deb.debian.org|https://deb.debian.org|' /etc/apt/sources.list.d/debian.sources \
-    && apt-get update && apt-get install -y --no-install-recommends gettext zlib1g libzstd1 && rm -rf /var/lib/apt/lists/*
+    && apt-get update && apt-get install -y --no-install-recommends gettext zlib1g libzstd1 passwd login.defs \
+    && rm -rf /var/lib/apt/lists/*
 # pip itself: the one of the base image carries old copies of msgpack and urllib3 inside (CVE-2026-114613,
 # CVE-2026-97687, CVE-2026-97689). Take the line away when the base image's digest above has this pip or a newer one
 RUN printf 'pip==26.3 --hash=sha256:f3b60b20ffaadd4415ed7957212a38ac63fa4c5fa375bd0f4a797777940fad13\n' > /tmp/pip.lock \

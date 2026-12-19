@@ -22,13 +22,14 @@
 			# challenge a sign-in page polls (/team/login/<k1>/). A field takes one filter, and request>uri has the one of
 			# the query: the path is cut by a second filter around the JSON. Caddy 2.10 hands that inner filter the fields
 			# of an object by their own name (`uri`), not by their path: both are written, so the cut holds whichever way
-			# Caddy names it. Capitals, doubled slashes and a prefix before /team/ are cut too, as in config/quiet.py.
+			# Caddy names it. Capitals, doubled slashes and a prefix before /team/ are cut too, as in config/quiet.py; a path
+			# with a percent-encoded letter (which Django reads as the same path) is cut from the first «%».
 			# Checked by a real run: docs/features/team-access.md
 			wrap filter {
 				wrap json
 				fields {
-					uri regexp (?i)(/+team/+(?:join|login)/+)[^/?]+ ${1}-
-					request>uri regexp (?i)(/+team/+(?:join|login)/+)[^/?]+ ${1}-
+					uri regexp (?i)(/+team/+(?:join|login)/+)[^/?]+|(%).* ${1}${2}-
+					request>uri regexp (?i)(/+team/+(?:join|login)/+)[^/?]+|(%).* ${1}${2}-
 				}
 			}
 			fields {
@@ -143,7 +144,7 @@ Disallow: /
 				# No query (all of it but the question mark), and nothing after /team/join/ or /team/login/ (TEAM_ACCESS:
 				# the token of an invite and the challenge of a sign-in are in the path, written /team/join//): one filter
 				# for a field, so one expression. The same cut as the error log's and config/quiet.py's
-				request>uri regexp (?i)(/+team/+(?:join|login)/+)[^/?]+|([?]).* ${1}${2}
+				request>uri regexp (?i)(/+team/+(?:join|login)/+)[^/?]+|([?%]).* ${1}${2}
 				request>headers delete
 				resp_headers delete
 			}

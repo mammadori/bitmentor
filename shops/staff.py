@@ -42,7 +42,7 @@ from django.views.decorators.http import require_POST
 from config import features, limits, ratelimit
 
 from . import training, views
-from .models import HAS_REGISTER, StaffRegister
+from .models import HAS_REGISTER, Shop, StaffRegister
 from .register import options, preferences, register_data, relays
 
 KEY = re.compile(r"[A-Za-z0-9_-]{20,64}")
@@ -235,15 +235,21 @@ def manage(request, shop):
     if request.method == "POST":
         if ratelimit.over_limit(f"staff:{request.user.pk}", REGISTER_CHANGES, REGISTER_CHANGE_WINDOW):
             form.add_error(None, _("Too many changes in a short time: wait a few minutes."))
-        elif limits.get("staff_registers_per_shop") and shop.staff_registers.filter(
-            retired__isnull=True
-        ).count() >= limits.get("staff_registers_per_shop"):
-            form.add_error(None, _("Too many registers turned on: turn off the ones nobody uses any more."))
         elif form.is_valid():
-            register = form.save(commit=False)
-            register.shop = shop
-            register.save()
-            new_code(register)
+            with transaction.atomic():
+                # The shop locked first: two additions at the same moment count one after the other
+                Shop.objects.select_for_update().get(pk=shop.pk)
+                most = limits.get("staff_registers_per_shop")
+                if most and shop.staff_registers.filter(retired__isnull=True).count() >= most:
+                    register = None
+                else:
+                    register = form.save(commit=False)
+                    register.shop = shop
+                    register.save()
+                    new_code(register)
+            if register is None:
+                form.add_error(None, _("Too many registers turned on: turn off the ones nobody uses any more."))
+                return list_page(request, shop, form)
             # The first day's «give the register to whoever works with you», done by doing it
             if not shop.register_shared:
                 shop.register_shared = timezone.now()

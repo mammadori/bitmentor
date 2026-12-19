@@ -295,9 +295,22 @@
       const response = await fetch(url, {
         signal: stop.signal, credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store", redirect: "error" });
       if (!response.ok) throw new Error(String(response.status));
-      const content = await response.text();
-      if (content.length > most) throw new Error("too big");
-      return JSON.parse(content);
+      // Read a piece at a time, and stopped past the limit: a server that sends far more never fills the phone
+      if (Number(response.headers.get("content-length")) > most) throw new Error("too big");
+      const reader = response.body.getReader();
+      const pieces = [];
+      let size = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        size += value.byteLength;
+        if (size > most) {
+          stop.abort();
+          throw new Error("too big");
+        }
+        pieces.push(value);
+      }
+      return JSON.parse(await new Blob(pieces).text());
     } finally {
       clearTimeout(late);
     }

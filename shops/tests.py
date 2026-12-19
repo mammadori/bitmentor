@@ -2590,6 +2590,15 @@ class Prefill(TestCase):
 
 
 class RequestLimits(TestCase):
+    def test_a_count_cleaned_up_meanwhile_is_no_error(self):
+        # Another request, at the turn of the window, deletes the row just counted before it is read back
+        def cleanup(_):
+            RequestCount.objects.all().delete()
+            return 1
+
+        with patch("config.ratelimit.secrets.randbelow", side_effect=cleanup):
+            self.assertFalse(ratelimit.over_limit("turn", 10, 600))
+
     @staticmethod
     def asked(name="steady"):
         from django.db import connection

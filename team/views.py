@@ -26,7 +26,7 @@ from django.utils.translation import gettext_lazy
 from django.views.decorators.http import require_GET
 
 from config import ratelimit
-from config.admin_wallet import staff_key
+from config.admin_wallet import lock_linking_key, staff_key
 from shops.lnurl_auth import K1, encode_lnurl, verify
 from shops.notifications import alert_text, deliver_to_moderators
 
@@ -279,6 +279,8 @@ def join_with(challenge, key):
     invalid = _("This invite is not valid any more.")
     try:
         with transaction.atomic():
+            # The same lock as a staff wallet's link (config/admin_wallet.py): one key, one role, even at the same moment
+            lock_linking_key(key)
             if not claim(challenge, key):
                 return None, invalid
             now = timezone.now()

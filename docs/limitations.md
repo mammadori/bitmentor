@@ -28,6 +28,12 @@
 - «Paid» is what the shop's Lightning provider says: the register asks the `verify` address of the invoice and
   believes the answer, checking the payment's proof (the preimage) when the provider sends it. A provider that lies,
   lies about its own customer's money.
+- A staff register's «verified» sale proves that the provider was paid that invoice, not that the shop was: the
+  `verify` URL, the hash and the amount come from the staff register, and nothing in the provider's answer names the
+  account paid. A staff register changed on purpose can show as verified an invoice another customer of the same
+  provider was paid. This is a choice: bitmentor does not defend the shop from its own staff (nor from tips or
+  payments outside the register). The day closing counts the staff registers' sales apart, and the owner compares
+  them with the wallet ([History and day closing](features/end-of-day.md)).
 - The cryptography the register runs in the browser (the derivation of on-chain addresses, the encrypted copies on
   Nostr) is written for this project and checked against the public test vectors (BIP32, BIP84, BIP340, NIP-44). It
   has not been audited by anyone else.

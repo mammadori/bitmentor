@@ -1402,18 +1402,22 @@ class Logs(Base):
         access_log = caddyfile.split("(access-on) {")[1].split("\n}")[0]
         inner = error_log.split("wrap filter {")[1].split("fields {")[1].split("\n\t\t\t\t}")[0]
         pattern = quiet.SECRET_PATH.pattern.replace(r"[^/?\s]+", "[^/?]+")
-        self.assertIn(f"\t\t\t\t\turi regexp {pattern} ${{1}}-\n", inner + "\n")
-        self.assertIn(f"\t\t\t\t\trequest>uri regexp {pattern} ${{1}}-\n", inner + "\n")
+        self.assertIn(f"\t\t\t\t\turi regexp {pattern}|(%).* ${{1}}${{2}}-\n", inner + "\n")
+        self.assertIn(f"\t\t\t\t\trequest>uri regexp {pattern}|(%).* ${{1}}${{2}}-\n", inner + "\n")
         self.assertIn("request>uri query {", error_log.split("wrap filter {")[1])
-        self.assertIn(f"request>uri regexp {pattern}|([?]).* ${{1}}${{2}}\n", access_log)
+        self.assertIn(f"request>uri regexp {pattern}|([?%]).* ${{1}}${{2}}\n", access_log)
         k1 = "ab" * 32
-        error, access = re.compile(pattern), re.compile(f"{pattern}|([?]).*")
+        error, access = re.compile(f"{pattern}|(%).*"), re.compile(f"{pattern}|([?%]).*")
         for secret, word in ((self.TOKEN, "join"), (k1, "login")):
             for address, written in self.mangled(secret, word):
-                self.assertEqual(error.sub(r"\g<1>-", address), written)
+                self.assertEqual(error.sub(r"\g<1>\g<2>-", address), written)
                 in_access = access.sub(r"\g<1>\g<2>", address)
                 self.assertNotIn(secret, in_access)
                 self.assertEqual(in_access, written.replace("-", "").split("?")[0] + ("?" if "?" in address else ""))
+            # Percent-encoded letters, which the site reads as the same path: cut from the first «%»
+            for address in (f"/%74eam/{word}/{secret}/", f"/team/%{ord(word[0]):x}{word[1:]}/{secret}/"):
+                self.assertNotIn(secret, error.sub(r"\g<1>\g<2>-", address))
+                self.assertNotIn(secret, access.sub(r"\g<1>\g<2>", address))
         for asked, written in (
             ("/team/join.js", "/team/join.js"),
             ("/team/login/", "/team/login/"),

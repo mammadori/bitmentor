@@ -463,6 +463,23 @@ do_release
 equal "exits with 1" 1 "$EXIT_CODE"
 contains "says why" "$OUT" "already installed with another digest"
 
+title "release.sh: digests, the same version with another Caddy digest is refused"
+reset; rm -f "$D/state/failed"
+knows v2026.01.01 "$(dg 14)"
+pin v2026.01.01 "$(dg 11)" "$(dg 14)"
+do_release
+equal "exits with 1" 1 "$EXIT_CODE"
+contains "says why" "$OUT" "another Caddy digest"
+lacks "nothing started" grep -q " up " "$FAKE_CALLS"
+
+title "release.sh: digests written for a version installed by tag are refused"
+reset; rm -f "$D/state/failed"; mv "$D/releases/v2026.01.01/images" "$D/images.saved"
+pin v2026.01.01 "$(dg 11)" "$(dg 12)"
+do_release
+equal "exits with 1" 1 "$EXIT_CODE"
+contains "says why" "$OUT" "installed by tag"
+mv "$D/images.saved" "$D/releases/v2026.01.01/images"
+
 title "release.sh: digests, a pulled image that is not the digest is refused"
 machine mismatch
 knows v2026.01.01 "$(dg 11)"; knows v2026.01.01 "$(dg 12)"; healthy v2026.01.01

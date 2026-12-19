@@ -205,6 +205,17 @@ Read them from a machine you trust, right after the CI pipeline of the tag, and 
   ([Copies on Nostr](features/nostr-copies.md#turning-it-on)). Every address written before means what it meant.
 - An example git hook, `examples/git-hooks/commit-msg`, for whoever works on the code: off until it is linked.
 
+### From 0.7.1 to 0.7.2
+
+- **`release.sh` is stricter.** It never starts a copy of the release that was left half done. Pinning a version that
+  is already installed is refused when that version was installed by tag (there is no list of its images to compare)
+  or when its web or Caddy image is not the same one.
+- Two requests at the same moment can no longer give one wallet two roles (staff and team), or a shop more staff
+  registers than its limit.
+- The till stops reading a provider's answer as soon as it is too large.
+- Caddy's logs also cut an invitation's token written with `%` in the address.
+- Newer packages in the images, for their security fixes. No migration, nothing to change.
+
 ### From 0.7.0 to 0.7.1
 
 - **The tiles' configuration moves to `deploy/tiles.conf.template`**, which every `release.sh` copies out of the image

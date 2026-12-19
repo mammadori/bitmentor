@@ -90,7 +90,10 @@ def over_limit(name, limit, seconds):
         RequestCount.objects.filter(expires__lt=datetime.fromtimestamp(time.time(), dt_timezone.utc)).exclude(
             key=key
         ).delete()
-    return RequestCount.objects.get(key=key).count > limit
+    # The row may be gone already: a request of the next window, with another clock, may have cleaned it up as expired.
+    # Then this window is over and the request counts as the first of the next one
+    count = RequestCount.objects.filter(key=key).values_list("count", flat=True).first()
+    return (count or 1) > limit
 
 
 def give_back_address(request, name, seconds):

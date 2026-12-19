@@ -116,9 +116,10 @@ prepare() {  # pulls the images and copies into releases/<version> the files com
 
 active() {  # current/ always has the same path: services that do not change are not recreated
   local version=$1
-  rm -rf current.new && cp -a "releases/$version" current.new
-  rm -rf current && mv current.new current
-  compose "$version" up -d --no-build --remove-orphans
+  # one chain: called inside an if, set -e does not stop here, and a copy failed halfway must not become current/
+  rm -rf current.new && cp -a "releases/$version" current.new &&
+    rm -rf current && mv current.new current &&
+    compose "$version" up -d --no-build --remove-orphans
 }
 
 answers() {  # the site answers: /health/ gives 200, or 503 if the problem is one the site reports itself and not the release
@@ -156,9 +157,15 @@ new_version=$(docker image inspect -f '{{index .Config.Labels "org.opencontainer
   || refuse "the image's version label is not a version (0.1.4, v0.1.4, v2026.11.10, v2026.11.10-2, or what VERSION_RE of release.env says): $(printf '%q' "${new_version:0:80}")"
 [ -z "$PINNED" ] || [ "$TAG" = active ] || [ "$TAG" = "$new_version" ] || refuse "WEB_DIGEST is version $new_version, not TAG=$TAG"
 installed=$(cat state/version 2>/dev/null || true)
-if [ -n "$PINNED" ] && [ "$new_version" = "$installed" ] && [ -f "releases/$installed/images" ] &&
-  [ "$(image_of "$installed" web)" != "$WEB_REF" ]; then
-  refuse "$new_version is already installed with another digest ($(image_of "$installed" web))"
+# The same version with other digests is never installed again silently: a new Caddy digest alone, or digests written
+# for a version installed by tag, would leave the old images running while release.env says otherwise
+if [ -n "$PINNED" ] && [ "$new_version" = "$installed" ]; then
+  [ -f "releases/$installed/images" ] ||
+    refuse "$new_version is installed by tag, not by the digests of release.env: they count from the next version"
+  [ "$(image_of "$installed" web)" = "$WEB_REF" ] ||
+    refuse "$new_version is already installed with another digest ($(image_of "$installed" web))"
+  [ "$(image_of "$installed" caddy)" = "$CADDY_IMAGE_REPO@$CADDY_DIGEST" ] ||
+    refuse "$new_version is already installed with another Caddy digest ($(image_of "$installed" caddy)): a new Caddy comes with a new version"
 fi
 # The version installed by a release.sh older than compose.ipv6.yml has the file in its image but not in current/
 if [ -n "$installed" ] && [ -d current ] && [ ! -f current/compose.ipv6.yml ] && ipv6_on; then

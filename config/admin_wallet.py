@@ -138,6 +138,18 @@ def here(request):
     return second_factor.passkeys_here(request)
 
 
+def lock_linking_key(key):
+    """Inside a transaction: waits for any other transaction holding the same wallet's key, until it ends. The roles of a
+    key live in two tables (AdminWallet, TeamKey): two links of the same key at the same moment, one as staff and one to
+    the team, would not see each other's row still unsaved, and both would pass. PostgreSQL only: SQLite writes one
+    transaction at a time anyway."""
+    from django.db import connection
+
+    if connection.vendor == "postgresql":
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", [f"linking-key:{key}"])
+
+
 def staff_key(key):
     """True when `key` is linked to a staff account's sign-in to /admin/: it is then nobody's key on the shops' side or
     the team's."""
@@ -529,6 +541,7 @@ def link(request, key, name):
         with transaction.atomic():
             # One link at a time for an account: the limit holds
             get_user_model()._default_manager.select_for_update().filter(pk=user.pk).first()
+            lock_linking_key(key)
             if AdminWallet.objects.filter(user=user).count() >= MAX_WALLETS:
                 messages.error(request, _("Your account has as many wallets as it may have: remove one first."))
                 return

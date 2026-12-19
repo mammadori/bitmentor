@@ -172,7 +172,7 @@ globalThis.fetch = async (url, options = {}) => {
     if (given.data.ownDown && given.data.own_explorer && url.startsWith(given.data.own_explorer)) {
       if (given.data.ownDown === "network") throw new TypeError("network");
       // A node still syncing, or without its backend: OK, and no transactions
-      if (given.data.ownDown === "empty") return answered({ status: 200, body: "[]", headers: {} });
+      if (given.data.ownDown === "empty") return new Response("[]", { status: 200 });
       return { ok: false, status: 502, text: async () => "" };
     }
     const address = decodeURIComponent(url.split("/address/")[1].split("/")[0]);
@@ -185,7 +185,7 @@ globalThis.fetch = async (url, options = {}) => {
   }
   else if (url.startsWith("https://ln.example.org/") && ln.invoices) body = lnAnswer(url);
   else return { ok: false, status: 404, text: async () => "" };
-  return { ok: true, status: 200, text: async () => JSON.stringify(body) };
+  return new Response(JSON.stringify(body), { status: 200 });
 };
 // A relay in memory (NIP-01): replaceable events by author, kind and d; a REQ answers what is encrypted to the owner
 const relay = given.relay || [];
